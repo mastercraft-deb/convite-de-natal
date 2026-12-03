@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Convite de Natal</title>
+  <meta name="description" content="Você foi convidado! Abra o presente e confirme sua presença.">
+  <meta name="theme-color" content="#07151f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&family=Lora:wght@400;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Galhos de pinheiro nos cantos (gerados pelo JS) -->
+  <div id="galhos" aria-hidden="true"></div>
+  <!-- Neve -->
+  <canvas id="neve" aria-hidden="true"></canvas>
+
+  <!-- TELA 1: presente fechado -->
+  <section id="tela-presente" class="tela">
+    <h1 class="titulo-convite">Você foi convidado!</h1>
+    <p class="dica">Um presente especial está esperando por você</p>
+
+    <button id="btn-presente" class="presente" type="button" aria-label="Abrir o presente">
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <defs>
+          <radialGradient id="luz">
+            <stop offset="0" stop-color="#fff3b0"/>
+            <stop offset=".5" stop-color="#ffd54a" stop-opacity=".6"/>
+            <stop offset="1" stop-color="#ffd54a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="gCaixa" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#d63a2b"/>
+            <stop offset=".5" stop-color="#e84b3c"/>
+            <stop offset="1" stop-color="#a82619"/>
+          </linearGradient>
+          <linearGradient id="gFita" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#e8b923"/>
+            <stop offset=".5" stop-color="#ffe27a"/>
+            <stop offset="1" stop-color="#d9a514"/>
+          </linearGradient>
+        </defs>
+        <circle class="brilho" cx="120" cy="120" r="70" fill="url(#luz)"/>
+        <ellipse cx="120" cy="228" rx="95" ry="9" fill="#000" opacity=".25"/>
+        <rect x="40" y="112" width="160" height="112" rx="6" fill="url(#gCaixa)"/>
+        <rect x="108" y="112" width="24" height="112" fill="url(#gFita)"/>
+        <g class="tampa">
+          <rect x="30" y="82" width="180" height="36" rx="6" fill="url(#gCaixa)"/>
+          <rect x="108" y="82" width="24" height="36" fill="url(#gFita)"/>
+          <path d="M120 82 C 80 24, 36 62, 120 82 Z" fill="#f2c230"/>
+          <path d="M120 82 C 160 24, 204 62, 120 82 Z" fill="#f2c230"/>
+          <circle cx="120" cy="80" r="9" fill="#e0a915"/>
+        </g>
+      </svg>
+    </button>
+
+    <p id="dica-presente" class="dica pulsa">Toque no presente para abrir</p>
+  </section>
+
+  <!-- Folha de azevinho reutilizada nos cantos da carta -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="azevinho" viewBox="0 0 50 50">
+        <path d="M8 8 C 18 -3 32 -1 38 12 C 26 20 14 18 8 8 Z" transform="rotate(8 8 8)" fill="#1c7a46" stroke="#0f5132" stroke-width="1"/>
+        <path d="M8 8 C -3 18 -1 32 12 38 C 20 26 18 14 8 8 Z" transform="rotate(-8 8 8)" fill="#1c7a46" stroke="#0f5132" stroke-width="1"/>
+        <path d="M8 8 L 30 14 M8 8 L 14 30" stroke="#0f5132" stroke-opacity=".55" stroke-width="1" fill="none"/>
+        <circle cx="8" cy="8" r="4.6" fill="#d62d2d"/>
+        <circle cx="15" cy="10" r="4.2" fill="#c0221f"/>
+        <circle cx="10" cy="15" r="4.2" fill="#d62d2d"/>
+        <circle cx="6.8" cy="6.6" r="1.3" fill="#fff" fill-opacity=".75"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- TELA 1B: carta -->
+  <section id="tela-carta" class="tela oculto" aria-labelledby="carta-saudacao">
+    <article class="carta">
+      <svg class="azevinho a1" viewBox="0 0 50 50" aria-hidden="true"><use href="#azevinho"/></svg>
+      <svg class="azevinho a2" viewBox="0 0 50 50" aria-hidden="true"><use href="#azevinho"/></svg>
+      <svg class="azevinho a3" viewBox="0 0 50 50" aria-hidden="true"><use href="#azevinho"/></svg>
+      <svg class="azevinho a4" viewBox="0 0 50 50" aria-hidden="true"><use href="#azevinho"/></svg>
+
+      <div class="carta-papel">
+        <div class="carta-topo">
+          <p id="carta-saudacao" class="saudacao">Prezados colaboradores,</p>
+          <span class="carta-logo"><img src="logo.png" alt="Logo do grupo" width="221" height="47"></span>
+        </div>
+
+        <p>Ao encerrarmos mais um ano, quero expressar minha sincera gratidão a cada um de vocês por toda dedicação, comprometimento e contribuição ao longo de 2026.</p>
+
+        <p>Foi um ano de desafios, conquistas, aprendizados e muito trabalho. Cada um, à sua maneira, fez parte da nossa história e ajudou a construir os resultados que alcançamos.</p>
+
+        <p>Gostaria de convidá-los para nossa Confraternização de Final de Ano, um momento especial de união, alegria e celebração por tudo o que vivemos e construímos juntos.</p>
+
+        <p>Embora, infelizmente, eu não possa estar presente, quero que saibam que gostaria muito de compartilhar esse momento com todos vocês. Minha ausência física não diminui o carinho, o respeito e a gratidão que tenho por cada integrante da nossa equipe.</p>
+
+        <p>Que 2027 chegue trazendo renovação, novas oportunidades, grandes realizações e ainda mais motivos para caminharmos juntos. Que seja um ano de esperança, crescimento e conquistas para todos nós!</p>
+
+        <p>Conto com a presença de cada um de vocês!</p>
+
+        <p class="fecho">Com carinho e gratidão,</p>
+        <p class="assinatura">Manuel Reis</p>
+      </div>
+    </article>
+
+    <button id="btn-carta" class="btn" type="button">🎁 Confirmar presença</button>
+  </section>
+
+  <!-- ADMIN: login (abre com a tecla R na tela do presente) -->
+  <section id="tela-admin-login" class="tela oculto" aria-labelledby="adm-titulo">
+    <form id="adm-form" class="cartao" novalidate>
+      <h2 id="adm-titulo">Área do administrador</h2>
+
+      <label>Usuário (e-mail)
+        <input id="adm-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </label>
+      <label>Senha
+        <input id="adm-senha" type="password" autocomplete="current-password" required>
+      </label>
+
+      <p id="adm-erro" class="erro" role="alert"></p>
+
+      <div class="acoes">
+        <button type="button" id="adm-voltar" class="btn sec">Voltar</button>
+        <button type="submit" id="adm-entrar" class="btn">Entrar</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ADMIN: painel com a tabela de confirmados -->
+  <section id="tela-admin" class="tela admin oculto" aria-labelledby="adm-painel-titulo">
+    <div class="adm-caixa">
+      <header class="adm-topo">
+        <h2 id="adm-painel-titulo">Painel do administrador</h2>
+        <p id="adm-resumo" aria-live="polite"></p>
+        <div class="adm-acoes">
+          <button type="button" id="adm-atualizar" class="btn sec">Atualizar</button>
+          <button type="button" id="adm-sair" class="btn sec">Sair</button>
+        </div>
+      </header>
+
+      <div id="adm-rolagem" class="adm-rolagem oculto">
+        <table class="adm-tabela">
+          <thead><tr><th scope="col">Foto</th><th scope="col">Nome</th></tr></thead>
+          <tbody id="adm-corpo"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 2: árvore com as bolas dos confirmados -->
+  <main id="tela-arvore" class="tela oculto">
+    <button id="btn-voltar-carta" class="btn sec mini" type="button">✉️ Voltar para a carta</button>
+
+    <header class="cabecalho">
+      <h1 id="titulo-evento"></h1>
+      <p id="info-evento"></p>
+      <p id="msg-evento" class="msg"></p>
+    </header>
+
+    <div class="arvore-wrap">
+      <svg id="arvore" viewBox="0 0 400 600" role="img" aria-label="Árvore de Natal com as bolinhas dos convidados confirmados">
+        <defs>
+          <linearGradient id="gVerde" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2fa35f"/>
+            <stop offset="1" stop-color="#0c4a2d"/>
+          </linearGradient>
+          <pattern id="agulhas" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+            <path d="M0 5h10" stroke="#a6ecba" stroke-opacity=".16" stroke-width="1.2"/>
+            <path d="M5 0v10" stroke="#06331f" stroke-opacity=".28" stroke-width="1"/>
+          </pattern>
+          <clipPath id="clipFoto" clipPathUnits="objectBoundingBox">
+            <circle cx=".5" cy=".5" r=".5"/>
+          </clipPath>
+        </defs>
+        <ellipse cx="200" cy="566" rx="196" ry="20" fill="#e9f3ff" opacity=".92"/>
+        <rect x="178" y="496" width="44" height="68" rx="4" fill="#5b3a1e"/>
+        <g id="camadas"></g>
+        <g id="luzes"></g>
+        <polygon id="estrela" class="estrela" fill="#ffd54a" stroke="#f0a800" stroke-width="1.5" stroke-linejoin="round"/>
+        <g id="bolas"></g>
+      </svg>
+    </div>
+
+    <p id="legenda" class="legenda" aria-live="polite"></p>
+
+    <footer class="rodape">
+      <p id="contador"></p>
+      <button id="btn-confirmar" class="btn" type="button">🎁 Confirmar presença</button>
+      <p id="ja-confirmou" class="ja-confirmou oculto">✓ Sua presença está confirmada. Sua bolinha já está na árvore!</p>
+    </footer>
+  </main>
+
+  <!-- Formulário de confirmação -->
+  <div id="modal" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <form id="form" class="cartao" novalidate>
+      <h2 id="modal-titulo">Confirmar presença</h2>
+
+      <label class="foto-campo">
+        <span id="previa" class="previa" aria-hidden="true">📷</span>
+        <span class="foto-texto">Adicionar foto de perfil (opcional)</span>
+        <input type="file" id="foto" accept="image/*">
+      </label>
+
+      <label>Nome completo
+        <input id="nome" type="text" required minlength="3" maxlength="120" autocomplete="name" placeholder="Maria da Silva">
+      </label>
+      <label>Telefone
+        <input id="telefone" type="tel" inputmode="tel" required maxlength="20" autocomplete="tel" placeholder="(11) 91234-5678">
+      </label>
+      <label>E-mail
+        <input id="email" type="email" required maxlength="160" autocomplete="email" placeholder="voce@email.com">
+      </label>
+
+      <p id="erro" class="erro" role="alert"></p>
+
+      <div class="acoes">
+        <button type="button" id="cancelar" class="btn sec">Cancelar</button>
+        <button type="submit" id="enviar" class="btn">Confirmar presença</button>
+      </div>
+      <p class="aviso">Só o seu nome e a sua foto aparecem na árvore. Telefone e e-mail ficam privados.</p>
+    </form>
+  </div>
+
+  <!-- Tela: presença confirmada -->
+  <section id="tela-confirmada" class="confirmada oculto" role="alertdialog" aria-labelledby="titulo-confirmada">
+    <svg class="check" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="52" fill="none" stroke="#ffd54a" stroke-width="6"/>
+      <path d="M34 62 l18 18 l34 -38" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2 id="titulo-confirmada">Presença confirmada!</h2>
+    <p>Obrigado, <strong id="nome-confirmado"></strong>! Sua bolinha já está pendurada na árvore. 🎄</p>
+    <button id="btn-voltar" class="btn" type="button">Voltar para a árvore</button>
+  </section>
+
+  <button id="btn-som" class="btn-som oculto" type="button" title="Desligar a música" aria-label="Desligar a música">🔊</button>
+  <p id="aviso-demo" class="aviso-demo oculto">Modo demonstração (config.js vazio). Admin: tecla R na tela do presente, usuário e senha "admin".</p>
+
+  <noscript><p style="position:relative;z-index:5;text-align:center;padding:2rem">Ative o JavaScript para ver o convite.</p></noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
