@@ -10,9 +10,9 @@ window.CONFIG = {
   // Informações do evento (aparecem na tela da árvore)
   EVENTO: {
     titulo: "Confraternização de Natal do Colégio Português",
-    data: "24 de dezembro, às 20h",
+    data: "10 de dezembro, às 12:30",
     local: "Estrada Municipal Walter Steurer, 1413, Granja Viana, Cotia - SP.",
-    mensagem: "Confirme sua presença e pendure sua bolinha na árvore."
+    mensagem: "Confirme sua presença até dia 07/10 às 23:59"
   },
 
   // Música de fundo: coloque o arquivo na mesma pasta do index.html.

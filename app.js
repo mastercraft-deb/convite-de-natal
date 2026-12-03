@@ -336,7 +336,7 @@
     });
   }
 
-  async function confirmarPresenca({ nome, telefone, email, fotoBlob }) {
+  async function confirmarPresenca({ nome, telefone, fotoBlob }) {
     if (modoDemo) {
       const foto = fotoBlob ? await blobParaDataUrl(fotoBlob) : null;
       const extra = lerDemo();
@@ -359,16 +359,16 @@
       fotoUrl = sb.storage.from("fotos").getPublicUrl(arquivo).data.publicUrl;
     }
 
+    // Convidado não informa e-mail: a coluna email fica null no banco
+    // (só a linha do administrador tem e-mail, usada pelo login)
     const { error } = await sb.from("convidados").insert({
       nome_completo: nome,
       telefone,
-      email,
       foto_url: fotoUrl,
       confirmado: true
     });
     if (error) {
       console.error(error);
-      if (error.code === "23505") throw erroAmigavel("Esse e-mail já confirmou presença.");
       throw erroAmigavel("Não foi possível confirmar agora. Tente novamente em instantes.");
     }
   }
@@ -589,18 +589,16 @@
 
       const nome = $("#nome").value.trim().replace(/\s+/g, " ");
       const telefone = $("#telefone").value.trim();
-      const email = $("#email").value.trim();
       const digitos = telefone.replace(/\D/g, "");
 
       if (nome.length < 3 || !nome.includes(" ")) { erro.textContent = "Digite seu nome completo."; return; }
       if (digitos.length < 10 || digitos.length > 13) { erro.textContent = "Digite um telefone válido com DDD."; return; }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erro.textContent = "Digite um e-mail válido."; return; }
       // a foto de perfil é opcional
 
       enviar.disabled = true;
       enviar.textContent = "Enviando…";
       try {
-        await confirmarPresenca({ nome, telefone, email, fotoBlob });
+        await confirmarPresenca({ nome, telefone, fotoBlob });
         lsSet(LS_CONFIRMADO, JSON.stringify({ nome }));
         fechar();
         form.reset();
@@ -620,6 +618,7 @@
 
   /* =====================================================================
      Área do administrador (tecla R na tela do presente)
+     O login do admin continua sendo por E-MAIL + senha no Supabase Auth.
   ===================================================================== */
   async function souAdmin() {
     const { data, error } = await sb.rpc("sou_admin");
