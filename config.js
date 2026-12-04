@@ -12,7 +12,7 @@ window.CONFIG = {
     titulo: "Confraternização de Natal do Colégio Português",
     data: "10 de dezembro, às 12:30",
     local: "Estrada Municipal Walter Steurer, 1413, Granja Viana, Cotia - SP.",
-    mensagem: "Confirme sua presença até dia 07/10 às 23:59"
+    mensagem: "Confirme sua presença até dia 07/12 às 23:59"
   },
 
   // Música de fundo: coloque o arquivo na mesma pasta do index.html.
