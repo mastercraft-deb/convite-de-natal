@@ -17,8 +17,14 @@
   <!-- Neve -->
   <canvas id="neve" aria-hidden="true"></canvas>
 
-  <!-- TELA 1: presente fechado -->
+   <!-- TELA 1: presente fechado -->
   <section id="tela-presente" class="tela">
+    <header class="cabecalho">
+      <h1 id="titulo-evento"></h1>
+      <p id="info-evento"></p>
+      <p id="msg-evento" class="msg"></p>
+    </header>
+
     <h1 class="titulo-convite">Você foi convidado!</h1>
     <p class="dica">Um presente especial está esperando por você</p>
 
@@ -107,7 +113,7 @@
     <button id="btn-carta" class="btn" type="button">🎁 Confirmar presença</button>
   </section>
 
-  <!-- ADMIN: login (abre com a tecla R na tela do presente) -->
+  <!-- ADMIN: login (abre com a tecla R em qualquer tela, ou 4 toques na carta) -->
   <section id="tela-admin-login" class="tela oculto" aria-labelledby="adm-titulo">
     <form id="adm-form" class="cartao" novalidate>
       <h2 id="adm-titulo">Área do administrador</h2>
@@ -126,6 +132,7 @@
         <button type="submit" id="adm-entrar" class="btn">Entrar</button>
       </div>
     </form>
+    <button type="button" id="btn-ver-inscritos" class="btn sec">👀 Visualizar inscritos na árvore</button>
   </section>
 
   <!-- ADMIN: painel com a tabela de confirmados -->
@@ -142,7 +149,7 @@
 
       <div id="adm-rolagem" class="adm-rolagem oculto">
         <table class="adm-tabela">
-          <thead><tr><th scope="col">Foto</th><th scope="col">Nome</th></tr></thead>
+          <thead><tr><th scope="col">Foto</th><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">Ações</th></tr></thead>
           <tbody id="adm-corpo"></tbody>
         </table>
       </div>
@@ -152,12 +159,6 @@
   <!-- TELA 2: árvore com as bolas dos confirmados -->
   <main id="tela-arvore" class="tela oculto">
     <button id="btn-voltar-carta" class="btn sec mini" type="button">✉️ Voltar para a carta</button>
-
-    <header class="cabecalho">
-      <h1 id="titulo-evento"></h1>
-      <p id="info-evento"></p>
-      <p id="msg-evento" class="msg"></p>
-    </header>
 
     <div class="arvore-wrap">
       <svg id="arvore" viewBox="0 0 400 600" role="img" aria-label="Árvore de Natal com as bolinhas dos convidados confirmados">
@@ -232,7 +233,7 @@
   </section>
 
   <button id="btn-som" class="btn-som oculto" type="button" title="Desligar a música" aria-label="Desligar a música">🔊</button>
-  <p id="aviso-demo" class="aviso-demo oculto">Modo demonstração (config.js vazio). Admin: tecla R na tela do presente, usuário e senha "admin".</p>
+  <p id="aviso-demo" class="aviso-demo oculto">Modo demonstração (config.js vazio). Admin: tecla R em qualquer tela ou 4 toques na carta; usuário e senha "admin".</p>
 
   <noscript><p style="position:relative;z-index:5;text-align:center;padding:2rem">Ative o JavaScript para ver o convite.</p></noscript>
 

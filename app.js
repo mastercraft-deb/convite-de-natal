@@ -53,6 +53,14 @@
     return p.length > 11 ? p.slice(0, 10) + "…" : p;
   }
 
+  // Deixa o telefone legível na tabela do admin: (11) 91234-5678
+  function formatarTelefone(tel) {
+    const d = (tel || "").replace(/\D/g, "");
+    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return tel || "";
+  }
+
   // Iniciais (primeira e última palavra) para bolas sem foto
   function iniciais(nome) {
     const p = (nome || "").trim().split(/\s+/).filter(Boolean);
@@ -341,7 +349,7 @@
       const foto = fotoBlob ? await blobParaDataUrl(fotoBlob) : null;
       const extra = lerDemo();
       extra.push({
-        id: "demo-" + Date.now(), nome_completo: nome, foto_url: foto, criado_em: new Date().toISOString()
+        id: "demo-" + Date.now(), nome_completo: nome, telefone, foto_url: foto, criado_em: new Date().toISOString()
       });
       lsSet(LS_DEMO, JSON.stringify(extra));
       return;
@@ -617,7 +625,7 @@
   }
 
   /* =====================================================================
-     Área do administrador (tecla R na tela do presente)
+     Área do administrador (tecla R em qualquer tela, ou 4 toques na carta)
      O login do admin continua sendo por E-MAIL + senha no Supabase Auth.
   ===================================================================== */
   async function souAdmin() {
@@ -648,7 +656,7 @@
     if (modoDemo) return lerDemo();
     const { data, error } = await sb
       .from("convidados")
-      .select("id,nome_completo,foto_url,criado_em")
+      .select("id,nome_completo,telefone,foto_url,criado_em")
       .eq("confirmado", true)
       .eq("adm", false)
       .order("criado_em", { ascending: true });
@@ -683,7 +691,20 @@
         const tdNome = document.createElement("td");
         tdNome.textContent = c.nome_completo;
 
-        tr.append(tdFoto, tdNome);
+        const tdFone = document.createElement("td");
+        tdFone.className = "adm-fone";
+        tdFone.textContent = c.telefone ? formatarTelefone(c.telefone) : "—";
+
+        const tdAcoes = document.createElement("td");
+        const btnExcluir = document.createElement("button");
+        btnExcluir.type = "button";
+        btnExcluir.className = "btn-excluir";
+        btnExcluir.textContent = "Excluir";
+        btnExcluir.setAttribute("aria-label", "Excluir a confirmação de " + c.nome_completo);
+        btnExcluir.addEventListener("click", () => excluirConfirmacao(c.id, c.nome_completo));
+        tdAcoes.appendChild(btnExcluir);
+
+        tr.append(tdFoto, tdNome, tdFone, tdAcoes);
         corpo.appendChild(tr);
       });
       rolagem.classList.toggle("oculto", lista.length === 0);
@@ -698,6 +719,45 @@
     }
   }
 
+  async function excluirConfirmacao(id, nome) {
+    if (!id) return;
+    if (!window.confirm(`Excluir a confirmação de ${nome}? A bolinha sai da árvore e essa ação não pode ser desfeita.`)) return;
+
+    if (modoDemo) {
+      const restantes = lerDemo().filter((c) => c.id !== id);
+      lsSet(LS_DEMO, JSON.stringify(restantes));
+      await carregarPainel();
+      return;
+    }
+
+    try {
+      // busca a linha para remover a foto do Storage, se houver
+      const { data: linha, error: eBusca } = await sb
+        .from("convidados")
+        .select("foto_url")
+        .eq("id", id)
+        .maybeSingle();
+      if (eBusca) throw eBusca;
+
+      if (linha && linha.foto_url) {
+        const m = /\/object\/public\/fotos\/(.+)$/.exec(linha.foto_url);
+        if (m) {
+          const { error: eFoto } = await sb.storage.from("fotos").remove([m[1]]);
+          if (eFoto) console.error(eFoto); // não impede a exclusão do cadastro
+        }
+      }
+
+      const { error } = await sb.from("convidados").delete().eq("id", id);
+      if (error) throw error;
+
+      await carregarPainel();
+      carregar(); // redesenha a árvore sem a bolinha
+    } catch (e) {
+      console.error(e);
+      window.alert("Não foi possível excluir agora. Tente novamente.");
+    }
+  }
+
   async function mostrarPainel() {
     $("#tela-admin-login").classList.add("oculto");
     $("#tela-admin").classList.remove("oculto");
@@ -707,6 +767,8 @@
 
   function abrirLoginAdmin() {
     $("#tela-presente").classList.add("oculto");
+    $("#tela-carta").classList.add("oculto");
+    $("#tela-arvore").classList.add("oculto");
     $("#tela-admin").classList.add("oculto");
     $("#tela-admin-login").classList.remove("oculto");
     $("#adm-erro").textContent = "";
@@ -715,7 +777,12 @@
   }
 
   async function abrirAdmin() {
+    // a tecla R (e os 4 toques na carta) funcionam em qualquer tela,
+    // então todas as outras telas são escondidas ao abrir o admin
     $("#tela-presente").classList.add("oculto");
+    $("#tela-carta").classList.add("oculto");
+    $("#tela-arvore").classList.add("oculto");
+    $("#tela-admin").classList.add("oculto");
     if (!modoDemo) {
       try {
         const { data } = await sb.auth.getSession();
@@ -725,25 +792,60 @@
     abrirLoginAdmin();
   }
 
-  function voltarAoPresente() {
+     function voltarAoPresente() {
     $("#tela-admin-login").classList.add("oculto");
     $("#tela-admin").classList.add("oculto");
-    $("#tela-presente").classList.remove("oculto");
+    $("#tela-carta").classList.add("oculto");
+    $("#tela-arvore").classList.add("oculto");
+    // remove também "saindo" (opacity 0 da animação) e rearmeniza o presente
+    const tela = $("#tela-presente");
+    tela.classList.remove("oculto", "saindo");
+    $("#btn-presente").classList.remove("aberto");
+    $("#dica-presente").classList.remove("oculto");
     window.scrollTo(0, 0);
   }
 
+  function verInscritosNaArvore() {
+    // botão da tela de login: mostra a árvore sem precisar entrar no painel
+    $("#tela-admin-login").classList.add("oculto");
+    $("#tela-admin").classList.add("oculto");
+    $("#tela-presente").classList.add("oculto");
+    $("#tela-carta").classList.add("oculto");
+    $("#tela-arvore").classList.remove("oculto");
+    window.scrollTo(0, 0);
+    carregar();
+  }
+
   function ligarAdmin() {
+    // Tecla R abre o painel do administrador em QUALQUER tela do site
     document.addEventListener("keydown", (e) => {
       if (e.key !== "r" && e.key !== "R") return;
       if (e.ctrlKey || e.metaKey || e.altKey) return; // não atrapalha Ctrl+R (recarregar)
       const t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      const tela = $("#tela-presente");
-      if (tela.classList.contains("oculto") || tela.classList.contains("saindo")) return;
-      if ($("#btn-presente").classList.contains("aberto")) return;
-      e.preventDefault(); // evita que o "r" apareça digitado no campo de usuário
+      if (!$("#modal").classList.contains("oculto")) return; // não atrapalha o formulário aberto
+      e.preventDefault(); // evita que o "r" apareça digitado em algum campo
       abrirAdmin();
     });
+
+    // 4 toques na carta também abrem o painel (para celular)
+    const carta = $(".carta");
+    if (carta) {
+      let toquesCarta = 0, toqueTimer = null;
+      carta.addEventListener("click", () => {
+        toquesCarta++;
+        clearTimeout(toqueTimer);
+        toqueTimer = setTimeout(() => { toquesCarta = 0; }, 1600);
+        if (toquesCarta >= 4) {
+          toquesCarta = 0;
+          clearTimeout(toqueTimer);
+          abrirAdmin();
+        }
+      });
+    }
+
+    // botão "Visualizar inscritos na árvore" abaixo do login
+    $("#btn-ver-inscritos").addEventListener("click", verInscritosNaArvore);
 
     $("#adm-voltar").addEventListener("click", voltarAoPresente);
 
@@ -782,10 +884,13 @@
      Início
   ===================================================================== */
   function iniciar() {
+    // Preenche as informações do evento (do config.js) na tela do presente.
+    // Cada elemento é opcional: se faltar no HTML, o site continua funcionando.
     const ev = CFG.EVENTO || {};
-    $("#titulo-evento").textContent = ev.titulo || "Convite de Natal";
-    $("#info-evento").textContent = [ev.data, ev.local].filter(Boolean).join(" • ");
-    $("#msg-evento").textContent = ev.mensagem || "";
+    const tTitulo = $("#titulo-evento"), tInfo = $("#info-evento"), tMsg = $("#msg-evento");
+    if (tTitulo) tTitulo.textContent = ev.titulo || "Convite de Natal";
+    if (tInfo) tInfo.textContent = [ev.data, ev.local].filter(Boolean).join(" • ");
+    if (tMsg) tMsg.textContent = ev.mensagem || "";
 
     iniciarNeve();
     montarGalhos();
