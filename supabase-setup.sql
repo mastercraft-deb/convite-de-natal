@@ -90,6 +90,34 @@ create policy "visitante envia foto"
   to anon, authenticated
   with check (bucket_id = 'fotos' and lower(storage.extension(name)) = 'jpg');
 
+-- 5b) Exclusão feita pelo administrador (botão "Excluir" do painel) -------
+-- Sem isto o banco recusa a exclusão. Só o admin logado exclui, e nunca
+-- consegue apagar a linha de um administrador.
+grant delete on public.convidados to authenticated;
+
+drop policy if exists "admin exclui convidados" on public.convidados;
+create policy "admin exclui convidados"
+  on public.convidados
+  for delete
+  to authenticated
+  using (public.sou_admin() and adm = false);
+
+-- ...e pode remover a foto da pessoa excluída no Storage
+-- (o Storage exige permissão de ver o arquivo para poder apagá-lo)
+drop policy if exists "admin ve fotos" on storage.objects;
+create policy "admin ve fotos"
+  on storage.objects
+  for select
+  to authenticated
+  using (bucket_id = 'fotos' and public.sou_admin());
+
+drop policy if exists "admin apaga fotos" on storage.objects;
+create policy "admin apaga fotos"
+  on storage.objects
+  for delete
+  to authenticated
+  using (bucket_id = 'fotos' and public.sou_admin());
+
 -- 6) COMO CRIAR O ADMINISTRADOR (faça depois de rodar tudo acima) --------
 -- a) Authentication > Users > Add user: informe o e-mail e a senha do
 --    administrador (marque "Auto Confirm User"). A senha fica guardada de

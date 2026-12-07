@@ -758,6 +758,186 @@
     }
   }
 
+  /* =====================================================================
+     Exportar a lista de confirmados em PDF
+     O PDF é montado aqui mesmo no navegador (sem biblioteca externa),
+     com a fonte padrão Helvetica. As fotos não vão no PDF: só nome,
+     telefone e data da confirmação.
+  ===================================================================== */
+  // Largura de cada caractere (códigos 32 a 255) da Helvetica e da Helvetica-Bold, em 1/1000 do corpo
+  const LARG_PDF = {
+    F1: [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,556,222,556,333,1000,556,556,333,1000,667,333,1000,556,611,556,556,222,222,333,333,350,556,1000,333,1000,500,333,944,556,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],
+    F2: [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,611,278,556,500,1000,556,556,333,1000,667,333,1000,611,611,611,611,278,278,500,500,350,556,1000,333,1000,556,333,944,611,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]
+  };
+  // Caracteres fora do Latin-1 que a codificação do PDF (WinAnsi) também conhece
+  const WINANSI_EXTRA = {
+    "€": 128, "‚": 130, "ƒ": 131, "„": 132, "…": 133, "†": 134, "‡": 135, "ˆ": 136, "‰": 137, "Š": 138,
+    "‹": 139, "Œ": 140, "Ž": 142, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151,
+    "˜": 152, "™": 153, "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159
+  };
+
+  // Texto -> string de bytes WinAnsi (o que não existe vira "?"; emojis são descartados)
+  function textoPdf(t) {
+    let out = "";
+    for (const ch of String(t == null ? "" : t).normalize("NFC")) {
+      const c = ch.codePointAt(0);
+      if (c >= 32 && c <= 126) out += ch;
+      else if (c >= 160 && c <= 255) out += ch;
+      else if (WINANSI_EXTRA[ch]) out += String.fromCharCode(WINANSI_EXTRA[ch]);
+      else if (/[\p{Extended_Pictographic}‍️\p{M}]/u.test(ch)) continue;
+      else if (/\s/.test(ch)) out += " ";
+      else if (c > 31) out += "?";
+    }
+    return out.replace(/ {2,}/g, " ").trim();
+  }
+  function larguraPdf(s, corpo, negrito) {
+    const tab = LARG_PDF[negrito ? "F2" : "F1"];
+    let w = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      w += c >= 32 && c <= 255 ? tab[c - 32] : 556;
+    }
+    return (w * corpo) / 1000;
+  }
+  // Corta com "…" se não couber na largura
+  function caberPdf(s, corpo, negrito, max) {
+    if (larguraPdf(s, corpo, negrito) <= max) return s;
+    while (s.length > 1 && larguraPdf(s + "\x85", corpo, negrito) > max) s = s.slice(0, -1);
+    return s.trimEnd() + "\x85";
+  }
+  function escaparPdf(s) {
+    return s.replace(/[\\()]/g, "\\$&");
+  }
+  function dataBR(iso, comHora) {
+    const d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d)) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    const dia = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+    return comHora ? `${dia} ${p(d.getHours())}:${p(d.getMinutes())}` : dia;
+  }
+
+  // Monta o arquivo PDF (A4) e devolve um Blob
+  function montarPdf(lista) {
+    const ev = CFG.EVENTO || {};
+    const A4W = 595.28, A4H = 841.89, MARG = 40;
+    const COL = { n: MARG + 8, nome: MARG + 48, fone: 360, data: 470 };
+    const ALT_LINHA = 24, ALT_CAB = 26;
+    const TOPO_1 = 150, TOPO_N = 70, RODAPE = 50; // espaço usado em cima (1ª pág. e demais) e embaixo
+
+    // quantas linhas cabem em cada página
+    const porPagina = (n) => Math.floor((A4H - (n === 0 ? TOPO_1 : TOPO_N) - RODAPE - ALT_CAB) / ALT_LINHA);
+    const paginas = [];
+    let i = 0;
+    do {
+      const cap = porPagina(paginas.length);
+      paginas.push(lista.slice(i, i + cap));
+      i += cap;
+    } while (i < lista.length);
+
+    const y = (topo) => (A4H - topo).toFixed(2); // converte "distância do topo" em coordenada do PDF
+    const txt = (x, topo, corpo, negrito, s, cor) =>
+      `BT ${cor || "0.15 0.15 0.15"} rg /${negrito ? "F2" : "F1"} ${corpo} Tf ${x.toFixed(2)} ${y(topo)} Td (${escaparPdf(s)}) Tj ET\n`;
+    const ret = (x, topo, w, h, cor) => `${cor} rg ${x.toFixed(2)} ${y(topo + h)} ${w.toFixed(2)} ${h.toFixed(2)} re f\n`;
+
+    const geradoEm = dataBR(new Date().toISOString(), true);
+    const conteudos = paginas.map((linhas, pg) => {
+      let c = "";
+      let topo;
+      if (pg === 0) {
+        c += ret(0, 0, A4W, 8, "0.61 0.11 0.06");
+        c += txt(MARG, 52, 20, true, caberPdf(textoPdf(ev.titulo || "Convite de Natal"), 20, true, A4W - 2 * MARG), "0.61 0.11 0.06");
+        const info = textoPdf([ev.data, ev.local].filter(Boolean).join("  |  "));
+        if (info) c += txt(MARG, 72, 10, false, caberPdf(info, 10, false, A4W - 2 * MARG), "0.35 0.35 0.35");
+        c += txt(MARG, 104, 14, true, "Lista de confirmados");
+        const n = lista.length;
+        c += txt(MARG, 122, 10, false, `${n} ${n === 1 ? "pessoa confirmou" : "pessoas confirmaram"} presença  |  gerado em ${geradoEm}`, "0.35 0.35 0.35");
+        topo = TOPO_1;
+      } else {
+        c += txt(MARG, 44, 10, false, caberPdf(textoPdf((ev.titulo || "Convite de Natal") + " - Lista de confirmados"), 10, false, A4W - 2 * MARG), "0.35 0.35 0.35");
+        topo = TOPO_N;
+      }
+      // cabeçalho da tabela
+      c += ret(MARG, topo, A4W - 2 * MARG, ALT_CAB, "0.61 0.11 0.06");
+      const baseCab = topo + 17;
+      c += txt(COL.n, baseCab, 9, true, "Nº", "1 1 1");
+      c += txt(COL.nome, baseCab, 9, true, "NOME", "1 1 1");
+      c += txt(COL.fone, baseCab, 9, true, "TELEFONE", "1 1 1");
+      c += txt(COL.data, baseCab, 9, true, "CONFIRMOU EM", "1 1 1");
+      topo += ALT_CAB;
+      // linhas
+      const inicio = paginas.slice(0, pg).reduce((s, p) => s + p.length, 0);
+      linhas.forEach((p, k) => {
+        if (k % 2 === 1) c += ret(MARG, topo, A4W - 2 * MARG, ALT_LINHA, "0.96 0.94 0.93");
+        const base = topo + 16;
+        c += txt(COL.n, base, 10, false, String(inicio + k + 1), "0.4 0.4 0.4");
+        c += txt(COL.nome, base, 11, false, caberPdf(textoPdf(p.nome_completo), 11, false, COL.fone - COL.nome - 12));
+        c += txt(COL.fone, base, 11, false, p.telefone ? textoPdf(formatarTelefone(p.telefone)) : "-");
+        c += txt(COL.data, base, 10, false, dataBR(p.criado_em, false) || "-", "0.35 0.35 0.35");
+        topo += ALT_LINHA;
+      });
+      if (lista.length === 0) c += txt(COL.nome, topo + 18, 11, false, "Nenhuma confirmação ainda.", "0.4 0.4 0.4");
+      // rodapé
+      const rod = `Página ${pg + 1} de ${paginas.length}`;
+      c += txt(A4W - MARG - larguraPdf(rod, 9, false), A4H - 28, 9, false, rod, "0.45 0.45 0.45");
+      return c;
+    });
+
+    // objetos do PDF: 1 catálogo, 2 páginas, 3 e 4 fontes, depois (conteúdo, página) de cada página
+    const objs = [];
+    objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+    const ids = paginas.map((_, k) => 5 + k * 2 + 1); // id do objeto "página" de cada página
+    objs[2] = `<< /Type /Pages /Kids [${ids.map((n) => n + " 0 R").join(" ")}] /Count ${paginas.length} >>`;
+    objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+    conteudos.forEach((c, k) => {
+      objs[5 + k * 2] = `<< /Length ${c.length} >>\nstream\n${c}endstream`;
+      objs[6 + k * 2] =
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4W} ${A4H}] ` +
+        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${5 + k * 2} 0 R >>`;
+    });
+
+    let pdf = "%PDF-1.4\n";
+    const offs = [];
+    for (let n = 1; n < objs.length; n++) {
+      offs[n] = pdf.length;
+      pdf += `${n} 0 obj\n${objs[n]}\nendobj\n`;
+    }
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+    for (let n = 1; n < objs.length; n++) pdf += String(offs[n]).padStart(10, "0") + " 00000 n \n";
+    pdf += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+    // cada caractere já é 1 byte (Latin-1)
+    const bytes = new Uint8Array(pdf.length);
+    for (let k = 0; k < pdf.length; k++) bytes[k] = pdf.charCodeAt(k) & 255;
+    return new Blob([bytes], { type: "application/pdf" });
+  }
+
+  async function exportarPdf() {
+    const btn = $("#adm-pdf");
+    btn.disabled = true;
+    try {
+      const lista = await buscarConfirmadosAdmin();
+      const blob = montarPdf(lista);
+      const hoje = new Date();
+      const p = (n) => String(n).padStart(2, "0");
+      const nome = `confirmados-${hoje.getFullYear()}-${p(hoje.getMonth() + 1)}-${p(hoje.getDate())}.pdf`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      console.error(e);
+      window.alert("Não foi possível gerar o PDF agora. Tente novamente.");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   async function mostrarPainel() {
     $("#tela-admin-login").classList.add("oculto");
     $("#tela-admin").classList.remove("oculto");
@@ -873,6 +1053,7 @@
     });
 
     $("#adm-atualizar").addEventListener("click", carregarPainel);
+    $("#adm-pdf").addEventListener("click", exportarPdf);
     $("#adm-sair").addEventListener("click", async () => {
       await sairAdmin();
       $("#adm-usuario").value = "";
