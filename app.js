@@ -917,7 +917,9 @@
     const btn = $("#adm-pdf");
     btn.disabled = true;
     try {
-      const lista = await buscarConfirmadosAdmin();
+      const lista = (await buscarConfirmadosAdmin()).sort((a, b) =>
+        (a.nome_completo || "").localeCompare(b.nome_completo || "", "pt-BR", { sensitivity: "base" })
+        );
       const blob = montarPdf(lista);
       const hoje = new Date();
       const p = (n) => String(n).padStart(2, "0");
